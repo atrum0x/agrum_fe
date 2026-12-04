@@ -16,6 +16,8 @@ export const navData: NavItem[] = [
     titleKey: "nav.attendanceManagement",
     items: [
       { titleKey: "nav.attendance", url: "/attendance", permission: "GET:/api/attendance" },
+      // Attendance for work that is not weighed (FSD v2.8 2.11, CR-04)
+      { titleKey: "nav.sundryRecords", url: "/sundry-records", permission: "GET:/api/sundry-records" },
     ],
   },
   {
@@ -24,7 +26,14 @@ export const navData: NavItem[] = [
       { titleKey: "nav.weightHistory", url: "/weight-history", permission: "GET:/api/weights" },
       { titleKey: "nav.pendingApprovals", url: "/weight-approvals", permission: "GET:/api/weight-changes/pending" },
       { titleKey: "nav.dailySummary", url: "/daily-weight-summary", permission: "GET:/api/daily-weight-summary" },
-      // Pickers: granted the /mine endpoints instead of the full ones
+      // The division variance applied to each division's daily total (FSD v2.8 2.10, CR-02)
+      { titleKey: "nav.divisionDailyTotal", url: "/division-daily-total", permission: "GET:/api/division-daily-totals" },
+    ],
+  },
+  {
+    // Pickers: granted the /mine endpoints instead of the full ones (FSD v2.8 CR-03)
+    titleKey: "nav.myRecords",
+    items: [
       { titleKey: "nav.myWeighings", url: "/my-weighings", permission: "GET:/api/weights/mine" },
       { titleKey: "nav.myDailySummary", url: "/my-daily-summary", permission: "GET:/api/daily-weight-summary/mine" },
     ],

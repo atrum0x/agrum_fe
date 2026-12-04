@@ -25,4 +25,6 @@ export interface EmployeeDto {
   defaultFieldCode?: string;
   homeEstateId?: string;
   hasUserAccount?: boolean;
+  activatedBy?: string;
+  activatedAt?: string;
 }

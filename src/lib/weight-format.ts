@@ -51,13 +51,9 @@ export const optionsOf = <T extends string>(labels: Record<T, string>): LovOptio
 export const formatDate = (value?: string) => value ? format(parseISO(value), "dd/MM/yyyy") : "—"
 export const formatDateTime = (value?: string) => value ? format(parseISO(value), "dd/MM/yyyy HH:mm") : "—"
 
-// Weights in kg with 2 decimals; variance with its sign (+2.00, -2.00)
+// Weights in kg with 2 decimals; a division variance with its sign (+2.00, -2.00)
 export const formatKg = (value?: number) => value == null ? "—" : value.toFixed(2)
 export const formatVariance = (value?: number) => value == null ? "—" : `${value > 0 ? "+" : ""}${value.toFixed(2)}`
-
-// Same as the server: weight x (100 + variance) / 100, rounded half up to 2 dp
-export const afterVariance = (weightKg: number, variancePercent: number) =>
-    Math.round(weightKg * (100 + variancePercent) + Number.EPSILON) / 100
 
 // WE-06 / WH-06: more than 0 with at most 2 decimals
 export const isValidWeight = (text: string) => /^\d+(\.\d{1,2})?$/.test(text.trim()) && Number(text) > 0

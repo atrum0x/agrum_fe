@@ -40,7 +40,6 @@ import {
     blankToUndefined,
     formatDateTime,
     formatKg,
-    formatVariance,
     optionsOf,
     toList,
     unwrap,
@@ -138,11 +137,6 @@ const buildColumns = (t: TFunction, labels: WeightLabels): Column[] => [
     {
         id: "weightKg", label: t("weightHistory.weightKg"), className: "text-right tabular-nums",
         cell: (row) => <span className={isCancelled(row) ? "line-through" : ""}>{formatKg(row.weightKg)}</span>,
-    },
-    { id: "variancePercent", label: t("weightHistory.variancePercent"), className: "text-right tabular-nums", cell: (row) => formatVariance(row.variancePercent) },
-    {
-        id: "weightAfterVariance", label: t("weightHistory.afterVarianceKg"), className: "text-right font-medium tabular-nums",
-        cell: (row) => <span className={isCancelled(row) ? "line-through" : ""}>{formatKg(row.weightAfterVariance)}</span>,
     },
     { id: "entryType", label: t("weightHistory.entryType"), cell: (row) => row.entryType ? labels.entryType[row.entryType] : "" },
     // How the phone picked the worker; Face rows have a photo button

@@ -10,4 +10,5 @@ export interface DivisionDto {
   divisionCode?: string;
   estateId?: string;
   description?: string;
+  variancePercent?: number;
 }

@@ -23,8 +23,6 @@ export interface WeightRecordDto {
   entryType?: WeightRecordDtoEntryType;
   originalWeightKg?: number;
   weightKg?: number;
-  variancePercent?: number;
-  weightAfterVariance?: number;
   lineState?: WeightRecordDtoLineState;
   approvalStatus?: WeightRecordDtoApprovalStatus;
   supervisor?: string;

@@ -8,4 +8,5 @@
 
 export type GetAvailableWorkersParams = {
   search?: string;
+  date?: string;
 };

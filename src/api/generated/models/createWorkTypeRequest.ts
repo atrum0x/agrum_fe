@@ -10,4 +10,5 @@ export interface CreateWorkTypeRequest {
   workTypeCode?: string;
   name?: string;
   weighingRequired?: boolean;
+  backdateAttendance?: boolean;
 }

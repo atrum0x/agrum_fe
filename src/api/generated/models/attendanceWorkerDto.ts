@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { AttendanceWorkerDtoDefaultCategory } from "./attendanceWorkerDtoDefaultCategory";
+import type { MarkedAttendanceDto } from "./markedAttendanceDto";
 
 export interface AttendanceWorkerDto {
   employeeCode?: string;
@@ -15,4 +16,5 @@ export interface AttendanceWorkerDto {
   defaultDivisionCode?: string;
   defaultFieldCode?: string;
   defaultCategory?: AttendanceWorkerDtoDefaultCategory;
+  marked?: MarkedAttendanceDto[];
 }

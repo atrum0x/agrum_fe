@@ -17,10 +17,8 @@ import {
 } from "@/api/generated/endpoints/weight-approval-controller/weight-approval-controller"
 import type { WeightHistoryRowDto } from "@/api/generated/models"
 import {
-    afterVariance,
     formatDateTime,
     formatKg,
-    formatVariance,
     isValidWeight,
     type ChangeType,
 } from "@/lib/weight-format"
@@ -61,7 +59,6 @@ export const WeightChangeCard = ({
     }, [onClose])
 
     const currentKg = weighing.weightKg ?? 0
-    const variance = weighing.variancePercent ?? 0
     const weightIsValid = isValidWeight(correctedWeight) && Number(correctedWeight) !== currentKg
     const trimmedComment = comment.trim()
 
@@ -143,7 +140,6 @@ export const WeightChangeCard = ({
                                 <p className="text-sm text-muted-foreground">Current Weight</p>
                                 <p className="text-sm font-medium">
                                     {formatKg(currentKg)} kg
-                                    <span className="text-muted-foreground"> → {formatKg(weighing.weightAfterVariance)} kg after {formatVariance(variance)}%</span>
                                 </p>
                             </div>
 
@@ -164,15 +160,6 @@ export const WeightChangeCard = ({
                                             className="bg-background"
                                         />
                                     </Field>
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Corrected Weight After Variance</p>
-                                        {/* Uses the variance saved on the weighing, not the site's current one */}
-                                        <p className="pt-2 text-sm font-medium">
-                                            {isValidWeight(correctedWeight)
-                                                ? `${formatKg(afterVariance(Number(correctedWeight), variance))} kg`
-                                                : "—"}
-                                        </p>
-                                    </div>
                                 </>
                             )}
 

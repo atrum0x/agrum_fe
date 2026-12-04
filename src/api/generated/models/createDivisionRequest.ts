@@ -9,4 +9,5 @@
 export interface CreateDivisionRequest {
   divisionCode?: string;
   description?: string;
+  variancePercent?: number;
 }

@@ -18,6 +18,7 @@ import {
 } from "@/api/generated/endpoints/division-controller/division-controller"
 import { getGetFieldsQueryKey } from "@/api/generated/endpoints/field-controller/field-controller"
 import type { DivisionDto } from "@/api/generated/models"
+import { formatVariance } from "@/lib/weight-format"
 
 const MAX_CODE_LENGTH = 30
 const MAX_DESCRIPTION_LENGTH = 50
@@ -28,13 +29,19 @@ type Draft = {
     isNew: boolean
     divisionCode: string
     description: string
+    // Kept as text while editing so the input can be cleared (SB-18)
+    variancePercent: string
 }
+
+// SB-18: a number, positive or negative, with at most 2 decimals
+const isValidVariance = (text: string) => /^[+-]?\d+(\.\d{1,2})?$/.test(text.trim())
 
 const toDraft = (division: DivisionDto): Draft => ({
     key: division.divisionCode ?? "",
     isNew: false,
     divisionCode: division.divisionCode ?? "",
     description: division.description ?? "",
+    variancePercent: division.variancePercent?.toString() ?? "",
 })
 
 const ToolbarButton = ({ label, ...props }: { label: string } & React.ComponentProps<typeof Button>) => (
@@ -84,7 +91,7 @@ export const DivisionsTable = ({ estateId }: { estateId: string }) => {
 
     const addRow = () => {
         const key = `new-${nextNewKey.current++}`
-        setDrafts((current) => [{ key, isNew: true, divisionCode: "", description: "" }, ...current])
+        setDrafts((current) => [{ key, isNew: true, divisionCode: "", description: "", variancePercent: "0" }, ...current])
     }
 
     const editSelected = () => {
@@ -98,10 +105,12 @@ export const DivisionsTable = ({ estateId }: { estateId: string }) => {
         setShowInvalid(false)
     }
 
-    const isInvalid = (draft: Draft, field: "divisionCode" | "description") => showInvalid && !draft[field].trim()
+    const isInvalid = (draft: Draft, field: "divisionCode" | "description" | "variancePercent") => showInvalid
+        && (field === "variancePercent" ? !isValidVariance(draft.variancePercent) : !draft[field].trim())
 
     const save = async () => {
-        if (drafts.some((draft) => !draft.divisionCode.trim() || !draft.description.trim())) {
+        if (drafts.some((draft) => !draft.divisionCode.trim() || !draft.description.trim()
+            || !isValidVariance(draft.variancePercent))) {
             setShowInvalid(true)
             return
         }
@@ -110,12 +119,13 @@ export const DivisionsTable = ({ estateId }: { estateId: string }) => {
         for (const draft of drafts) {
             const divisionCode = draft.divisionCode.trim()
             const description = draft.description.trim()
+            const variancePercent = Number(draft.variancePercent.trim())
             try {
                 if (draft.isNew) {
-                    await createDivision({ estateId, data: { divisionCode, description } })
+                    await createDivision({ estateId, data: { divisionCode, description, variancePercent } })
                 } else {
                     // The code can change only while nothing uses the division (SB-12); the server checks
-                    await updateDivision({ estateId, divisionCode: draft.key, data: { divisionCode, description } })
+                    await updateDivision({ estateId, divisionCode: draft.key, data: { divisionCode, description, variancePercent } })
                 }
             } catch (error) {
                 failed.push(draft)
@@ -174,6 +184,20 @@ export const DivisionsTable = ({ estateId }: { estateId: string }) => {
                     aria-label="Division Description"
                     aria-invalid={isInvalid(draft, "description") || undefined}
                     onChange={(event) => updateDraft(draft.key, { description: event.target.value })}
+                    onKeyDown={onDraftKeyDown}
+                    className="bg-background"
+                />
+            </TableCell>
+            <TableCell>
+                <Input
+                    value={draft.variancePercent}
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    placeholder="Division Variance (%) *"
+                    aria-label="Division Variance (%)"
+                    aria-invalid={isInvalid(draft, "variancePercent") || undefined}
+                    onChange={(event) => updateDraft(draft.key, { variancePercent: event.target.value })}
                     onKeyDown={onDraftKeyDown}
                     className="bg-background"
                 />
@@ -261,6 +285,8 @@ export const DivisionsTable = ({ estateId }: { estateId: string }) => {
                             </TableHead>
                             <TableHead className="w-48">Division Code</TableHead>
                             <TableHead>Division Description</TableHead>
+                            {/* FSD v2.8 CR-02: applied to the division's daily total */}
+                            <TableHead className="w-48 text-right">Division Variance (%)</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -293,6 +319,9 @@ export const DivisionsTable = ({ estateId }: { estateId: string }) => {
                                         <>
                                             <TableCell>{code || "-"}</TableCell>
                                             <TableCell>{division.description || "-"}</TableCell>
+                                            <TableCell className="text-right tabular-nums">
+                                                {division.variancePercent != null ? `${formatVariance(division.variancePercent)}%` : "-"}
+                                            </TableCell>
                                         </>
                                     )}
                                 </TableRow>
@@ -300,7 +329,7 @@ export const DivisionsTable = ({ estateId }: { estateId: string }) => {
                         })}
                         {divisions.length === 0 && newDrafts.length === 0 && (
                             <TableRow>
-                                <TableCell colSpan={3} className="h-24 text-center">
+                                <TableCell colSpan={4} className="h-24 text-center">
                                     {isLoading ? "Loading..." : "No divisions. Add one before adding fields."}
                                 </TableCell>
                             </TableRow>

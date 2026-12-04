@@ -11,4 +11,5 @@ export interface MobileWorkTypeDto {
   workTypeCode?: string;
   name?: string;
   weighingRequired?: boolean;
+  backdateAttendance?: boolean;
 }

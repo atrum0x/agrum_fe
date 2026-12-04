@@ -11,4 +11,5 @@ export interface WorkTypeDto {
   name?: string;
   estateId?: string;
   weighingRequired?: boolean;
+  backdateAttendance?: boolean;
 }

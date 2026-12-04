@@ -9,8 +9,8 @@
 export interface MobileEstateDto {
   id?: string;
   name?: string;
-  variancePercent?: number;
   maxDailyTransactions?: number;
-  fullDayQtyKg?: number;
-  halfDayQtyKg?: number;
+  dayFullNormKg?: number;
+  owFullNormKg?: number;
+  owHalfNormKg?: number;
 }

@@ -13,4 +13,5 @@ export interface RecordAttendanceRequest {
   divisionCode?: string;
   fieldCode?: string;
   workers?: AttendanceWorkerRequest[];
+  attendanceDate?: string;
 }

@@ -18,7 +18,6 @@ export interface WeighableWorkerDto {
   fieldDescription?: string;
   workType?: string;
   workTypeName?: string;
-  variancePercent?: number;
   entriesToday?: number;
   dailyLimit?: number;
   lastSequence?: number;

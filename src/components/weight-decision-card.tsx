@@ -11,7 +11,7 @@ import {
 } from "@/api/generated/endpoints/weight-approval-controller/weight-approval-controller"
 import { getSearchWeightsQueryKey } from "@/api/generated/endpoints/weight-history-controller/weight-history-controller"
 import type { WeightChangeDto } from "@/api/generated/models"
-import { changeTypeLabels, formatDate, formatDateTime, formatKg, formatVariance } from "@/lib/weight-format"
+import { changeTypeLabels, formatDate, formatDateTime, formatKg } from "@/lib/weight-format"
 
 const Detail = ({ label, children }: { label: string; children: React.ReactNode }) => (
     <div className="min-w-0">
@@ -90,9 +90,6 @@ export const WeightDecisionCard = ({
                         {isCorrection ? (
                             <Detail label="Requested Weight">
                                 {formatKg(change.proposedWeightKg)} kg
-                                <span className="font-normal text-muted-foreground">
-                                    {" "}→ {formatKg(change.proposedWeightAfterVariance)} kg after {formatVariance(change.variancePercent)}%
-                                </span>
                             </Detail>
                         ) : (
                             <Detail label="Requested">Cancel this weighing</Detail>

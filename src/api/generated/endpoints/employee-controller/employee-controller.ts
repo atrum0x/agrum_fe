@@ -231,7 +231,7 @@ export const getUpdateUrl = (employeeCode: string) => {
 };
 
 /**
- * @summary Change an employee's details or status
+ * @summary Change an employee's details, or make them Inactive
  */
 export const update = async (
   employeeCode: string,
@@ -306,7 +306,7 @@ export type UpdateMutationVariables = {
 };
 
 /**
- * @summary Change an employee's details or status
+ * @summary Change an employee's details, or make them Inactive
  */
 export const useUpdate = <TError = unknown, TContext = unknown>(
   options?: {
@@ -732,7 +732,7 @@ export const getCreate1Url = () => {
 };
 
 /**
- * @summary Create an employee (and optionally their login)
+ * @summary Create an employee (and optionally their login). New people are saved Inactive
  */
 export const create1 = async (
   createEmployeeRequest: CreateEmployeeRequest,
@@ -803,7 +803,7 @@ export type Create1MutationError = unknown;
 export type Create1MutationVariables = { data: CreateEmployeeRequest };
 
 /**
- * @summary Create an employee (and optionally their login)
+ * @summary Create an employee (and optionally their login). New people are saved Inactive
  */
 export const useCreate1 = <TError = unknown, TContext = unknown>(
   options?: {
@@ -823,6 +823,103 @@ export const useCreate1 = <TError = unknown, TContext = unknown>(
   TContext
 > => {
   return useMutation(getCreate1MutationOptions(options), queryClient);
+};
+export type activateEmployeeResponse200 = {
+  data: EmployeeDto;
+  status: 200;
+};
+
+export type activateEmployeeResponseSuccess = activateEmployeeResponse200 & {
+  headers: Headers;
+};
+export type activateEmployeeResponse = activateEmployeeResponseSuccess;
+
+export const getActivateEmployeeUrl = (employeeCode: string) => {
+  return `/api/employees/${employeeCode}/activate`;
+};
+
+/**
+ * @summary Activate a person: a new person stays Inactive (no attendance, weighing or login) until activated
+ */
+export const activateEmployee = async (
+  employeeCode: string,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<activateEmployeeResponse> => {
+  return customFetch<activateEmployeeResponse>(
+    getActivateEmployeeUrl(employeeCode),
+    {
+      ...options,
+      method: "POST",
+    },
+  );
+};
+
+export const getActivateEmployeeMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof activateEmployee>>,
+    TError,
+    ActivateEmployeeMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof activateEmployee>>,
+  TError,
+  ActivateEmployeeMutationVariables,
+  TContext
+> => {
+  const mutationKey = ["activateEmployee"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof activateEmployee>>,
+    ActivateEmployeeMutationVariables
+  > = (props) => {
+    const { employeeCode } = props ?? {};
+
+    return activateEmployee(employeeCode, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ActivateEmployeeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof activateEmployee>>
+>;
+
+export type ActivateEmployeeMutationError = unknown;
+export type ActivateEmployeeMutationVariables = { employeeCode: string };
+
+/**
+ * @summary Activate a person: a new person stays Inactive (no attendance, weighing or login) until activated
+ */
+export const useActivateEmployee = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof activateEmployee>>,
+      TError,
+      ActivateEmployeeMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof activateEmployee>>,
+  TError,
+  ActivateEmployeeMutationVariables,
+  TContext
+> => {
+  return useMutation(getActivateEmployeeMutationOptions(options), queryClient);
 };
 export type revokePermissionSetsResponse200 = {
   data: string;

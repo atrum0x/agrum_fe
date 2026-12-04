@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { AttendanceWorkerDto } from "./attendanceWorkerDto";
+import type { MarkedAttendanceDto } from "./markedAttendanceDto";
 import type { MobileDivisionDto } from "./mobileDivisionDto";
 import type { MobileEstateDto } from "./mobileEstateDto";
 import type { MobileFieldDto } from "./mobileFieldDto";
@@ -21,6 +22,6 @@ export interface MobileSetupDto {
   divisions?: MobileDivisionDto[];
   fields?: MobileFieldDto[];
   workers?: AttendanceWorkerDto[];
-  attendedToday?: string[];
+  markedAttendance?: MarkedAttendanceDto[];
   weighableToday?: WeighableWorkerDto[];
 }

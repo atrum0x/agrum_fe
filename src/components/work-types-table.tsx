@@ -30,7 +30,17 @@ type Draft = {
     workTypeCode: string
     name: string
     weighingRequired: boolean
+    // FSD v2.8 CR-07: attendance may be recorded for the previous day (only when not weighed, SB-19)
+    backdateAttendance: boolean
 }
+
+const YesNoBadge = ({ value }: { value?: boolean }) => (
+    <Badge className={value
+        ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
+        : "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"}>
+        {value ? "YES" : "NO"}
+    </Badge>
+)
 
 const toDraft = (workType: WorkTypeDto): Draft => ({
     key: workType.workTypeCode ?? "",
@@ -38,6 +48,7 @@ const toDraft = (workType: WorkTypeDto): Draft => ({
     workTypeCode: workType.workTypeCode ?? "",
     name: workType.name ?? "",
     weighingRequired: Boolean(workType.weighingRequired),
+    backdateAttendance: Boolean(workType.backdateAttendance),
 })
 
 const ToolbarButton = ({ label, ...props }: { label: string } & React.ComponentProps<typeof Button>) => (
@@ -82,7 +93,7 @@ export const WorkTypesTable = ({ estateId }: { estateId: string }) => {
 
     const addRow = () => {
         const key = `new-${nextNewKey.current++}`
-        setDrafts((current) => [{ key, isNew: true, workTypeCode: "", name: "", weighingRequired: false }, ...current])
+        setDrafts((current) => [{ key, isNew: true, workTypeCode: "", name: "", weighingRequired: false, backdateAttendance: false }, ...current])
     }
 
     const editSelected = () => {
@@ -105,7 +116,11 @@ export const WorkTypesTable = ({ estateId }: { estateId: string }) => {
         const failed: Draft[] = []
         for (const draft of drafts) {
             const workTypeCode = draft.workTypeCode.trim().toUpperCase()
-            const data = { name: draft.name.trim(), weighingRequired: draft.weighingRequired }
+            const data = {
+                name: draft.name.trim(),
+                weighingRequired: draft.weighingRequired,
+                backdateAttendance: !draft.weighingRequired && draft.backdateAttendance,
+            }
             try {
                 if (draft.isNew) {
                     await createWorkType({ estateId, data: { workTypeCode, ...data } })
@@ -179,10 +194,24 @@ export const WorkTypesTable = ({ estateId }: { estateId: string }) => {
                 <div className="flex items-center gap-2">
                     <Switch
                         checked={draft.weighingRequired}
-                        onCheckedChange={(checked) => updateDraft(draft.key, { weighingRequired: checked })}
+                        // SB-19: a weighed work type cannot be backdated
+                        onCheckedChange={(checked) => updateDraft(draft.key, checked
+                            ? { weighingRequired: true, backdateAttendance: false }
+                            : { weighingRequired: false })}
                         aria-label="Weighing Required"
                     />
                     <span className="text-sm text-muted-foreground">{draft.weighingRequired ? "Yes" : "No"}</span>
+                </div>
+            </TableCell>
+            <TableCell>
+                <div className="flex items-center gap-2">
+                    <Switch
+                        checked={draft.backdateAttendance}
+                        disabled={draft.weighingRequired}
+                        onCheckedChange={(checked) => updateDraft(draft.key, { backdateAttendance: checked })}
+                        aria-label="Backdate Attendance"
+                    />
+                    <span className="text-sm text-muted-foreground">{draft.backdateAttendance ? "Yes" : "No"}</span>
                 </div>
             </TableCell>
         </>
@@ -267,6 +296,7 @@ export const WorkTypesTable = ({ estateId }: { estateId: string }) => {
                             <TableHead className="w-48">Work Type ID</TableHead>
                             <TableHead>Work Type</TableHead>
                             <TableHead className="w-48">Weighing Required</TableHead>
+                            <TableHead className="w-48">Backdate Attendance</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -299,13 +329,8 @@ export const WorkTypesTable = ({ estateId }: { estateId: string }) => {
                                         <>
                                             <TableCell>{code || "-"}</TableCell>
                                             <TableCell>{workType.name || "-"}</TableCell>
-                                            <TableCell>
-                                                <Badge className={workType.weighingRequired
-                                                    ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
-                                                    : "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"}>
-                                                    {workType.weighingRequired ? "YES" : "NO"}
-                                                </Badge>
-                                            </TableCell>
+                                            <TableCell><YesNoBadge value={workType.weighingRequired} /></TableCell>
+                                            <TableCell><YesNoBadge value={workType.backdateAttendance} /></TableCell>
                                         </>
                                     )}
                                 </TableRow>
@@ -313,7 +338,7 @@ export const WorkTypesTable = ({ estateId }: { estateId: string }) => {
                         })}
                         {workTypes.length === 0 && newDrafts.length === 0 && (
                             <TableRow>
-                                <TableCell colSpan={4} className="h-24 text-center">
+                                <TableCell colSpan={5} className="h-24 text-center">
                                     {isLoading ? "Loading..." : "No work types."}
                                 </TableCell>
                             </TableRow>

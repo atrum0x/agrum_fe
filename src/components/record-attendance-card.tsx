@@ -1,5 +1,5 @@
 import React from "react"
-import { format, parseISO } from "date-fns"
+import { format, parseISO, subDays } from "date-fns"
 import { IconSearch, IconX } from "@tabler/icons-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Badge } from "@/components/ui/badge"
@@ -47,6 +47,28 @@ const categoryOptions: LovOption<Category>[] = Object.values(AttendanceWorkerReq
 
 type TickedWorker = { worker: AttendanceWorkerDto; category: Category | "" }
 
+type SelectedWorkType = { code: string; weighed: boolean }
+
+/**
+ * Why a worker cannot be ticked for this work type on this day (FSD v2.8 CR-05), or null.
+ * AT-02: once per work type a day. AT-20: at most one work type that is weighed.
+ */
+const blockReason = (worker: AttendanceWorkerDto, workType?: SelectedWorkType) => {
+    if (!workType) return null
+    const marked = worker.marked ?? []
+    const same = marked.find((entry) => entry.workType === workType.code)
+    if (same) return `Already marked for ${same.workTypeName || same.workType}`
+    if (workType.weighed && marked.some((entry) => entry.weighingRequired)) {
+        return "Already marked for a weighed work type"
+    }
+    return null
+}
+
+const markedNote = (worker: AttendanceWorkerDto) => {
+    const names = (worker.marked ?? []).map((entry) => entry.workTypeName || entry.workType)
+    return names.length ? `Already marked: ${names.join(", ")}` : null
+}
+
 const toList = <T,>(response: unknown): T[] => {
     if (Array.isArray(response)) return response as T[]
     if (response && typeof response === "object" && "data" in response) {
@@ -77,6 +99,8 @@ export const RecordAttendanceCard = ({
     // null = not chosen by the user yet, so the default applies
     const [chosenEstateId, setChosenEstateId] = React.useState<string | null>(null)
     const [workType, setWorkType] = React.useState("")
+    // FSD v2.8 CR-07: Yesterday only for work types with Backdate Attendance
+    const [chosenDay, setChosenDay] = React.useState<"today" | "yesterday">("today")
     const [chosenDivisionCode, setChosenDivisionCode] = React.useState<string | null>(null)
     const [chosenFieldCode, setChosenFieldCode] = React.useState<string | null>(null)
     const [search, setSearch] = React.useState("")
@@ -104,6 +128,15 @@ export const RecordAttendanceCard = ({
         query: { enabled: Boolean(estateId) },
     })
     const workTypes = estateId ? toList<WorkTypeDto>(workTypesResponse) : []
+    const selectedWorkType = workTypes.find((item) => item.workTypeCode === workType)
+    const canBackdate = Boolean(selectedWorkType?.backdateAttendance)
+    const day = canBackdate ? chosenDay : "today"
+    const todayIso = defaults?.today
+    const yesterdayIso = todayIso ? format(subDays(parseISO(todayIso), 1), "yyyy-MM-dd") : undefined
+    const attendanceDate = day === "yesterday" ? yesterdayIso : undefined
+    const workTypeRule: SelectedWorkType | undefined = selectedWorkType?.workTypeCode
+        ? { code: selectedWorkType.workTypeCode, weighed: Boolean(selectedWorkType.weighingRequired) }
+        : undefined
     const { data: divisionsResponse, isSuccess: divisionsLoaded } = useGetDivisions(estateId, {
         query: { enabled: Boolean(estateId) },
     })
@@ -117,10 +150,10 @@ export const RecordAttendanceCard = ({
     const isSiteIncomplete = Boolean(estateId) && workTypesLoaded && divisionsLoaded && fieldsLoaded
         && (workTypes.length === 0 || divisions.length === 0 || siteFields.length === 0)
 
-    // Workers from all sites, Active, employed today and not yet marked (D-19); searched on the server
+    // Workers from all sites, Active and employed on the day, with the work types they already have that day
     const workerSearch = React.useDeferredValue(search.trim())
     const { data: workersResponse, isLoading: isLoadingWorkers } =
-        useGetAvailableWorkers({ search: workerSearch || undefined })
+        useGetAvailableWorkers({ search: workerSearch || undefined, date: attendanceDate })
     const workers = React.useMemo(() => toList<AttendanceWorkerDto>(workersResponse), [workersResponse])
 
     const tickedWorkers = [...ticked.values()]
@@ -156,10 +189,32 @@ export const RecordAttendanceCard = ({
         return () => window.removeEventListener("keydown", onKeyDown)
     }, [onClose, isConfirming])
 
+    // Drop ticked workers who cannot take this work type (AT-02 / AT-20)
+    const keepAllowed = (rule?: SelectedWorkType) => setTicked((current) => new Map(
+        [...current].filter(([, { worker }]) => !blockReason(worker, rule))))
+
+    const changeWorkType = (value: string) => {
+        setWorkType(value)
+        const next = workTypes.find((item) => item.workTypeCode === value)
+        if (!next?.backdateAttendance) setChosenDay("today")
+        keepAllowed(next?.workTypeCode
+            ? { code: next.workTypeCode, weighed: Boolean(next.weighingRequired) }
+            : undefined)
+        setIsConfirming(false)
+    }
+
+    const changeDay = (value: "today" | "yesterday") => {
+        setChosenDay(value)
+        // What is already marked differs per day, so the ticks start again
+        setTicked(new Map())
+        setIsConfirming(false)
+    }
+
     const changeEstate = (value: string) => {
         setChosenEstateId(value)
         // Work types, divisions and fields belong to a site
         setWorkType("")
+        setChosenDay("today")
         setChosenDivisionCode(null)
         setChosenFieldCode(null)
         setIsConfirming(false)
@@ -212,6 +267,7 @@ export const RecordAttendanceCard = ({
                 workType,
                 divisionCode,
                 fieldCode,
+                attendanceDate,
                 workers: tickedWorkers.map(({ worker, category }) => ({
                     employeeCode: worker.employeeCode,
                     attendanceCategory: category as Category,
@@ -229,7 +285,14 @@ export const RecordAttendanceCard = ({
     }
 
     const estateName = (id: string) => estates.find((estate) => estate.id === id)?.name ?? id
-    const today = defaults?.today ? format(parseISO(defaults.today), "dd/MM/yyyy") : ""
+    const showDate = (iso?: string) => iso ? format(parseISO(iso), "dd/MM/yyyy") : ""
+    const today = showDate(todayIso)
+    const yesterday = showDate(yesterdayIso)
+    // The date itself is in the card's description
+    const dayOptions: LovOption<"today" | "yesterday">[] = [
+        { value: "today", label: "Today" },
+        { value: "yesterday", label: "Yesterday" },
+    ]
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -239,7 +302,9 @@ export const RecordAttendanceCard = ({
                     <CardHeader className="border-b">
                         <CardTitle>Record Attendance</CardTitle>
                         <CardDescription>
-                            {today ? `Attendance for today, ${today}.` : "Attendance for today."}
+                            {day === "yesterday"
+                                ? `Attendance for yesterday, ${yesterday}.`
+                                : today ? `Attendance for today, ${today}.` : "Attendance for today."}
                         </CardDescription>
                         <CardAction>
                             <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Close">
@@ -255,7 +320,7 @@ export const RecordAttendanceCard = ({
                             </div>
                         )}
 
-                        <div className="grid gap-4 rounded-xl bg-muted/50 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid gap-4 rounded-xl bg-muted/50 p-4 sm:grid-cols-2 lg:grid-cols-5">
                             <Field>
                                 <FieldLabel htmlFor="record-attendance-site" className="text-muted-foreground">Working Site *</FieldLabel>
                                 <LovSelect
@@ -272,14 +337,22 @@ export const RecordAttendanceCard = ({
                                 <LovSelect
                                     id="record-attendance-work-type"
                                     value={workType}
-                                    onValueChange={(value) => {
-                                        setWorkType(value)
-                                        setIsConfirming(false)
-                                    }}
+                                    onValueChange={changeWorkType}
                                     options={workTypeOptions(workTypes)}
                                     placeholder={estateId ? "Select a work type" : "Select a site first"}
                                     disabled={!estateId}
                                     invalid={showInvalid && !workType}
+                                />
+                            </Field>
+                            <Field>
+                                <FieldLabel htmlFor="record-attendance-date" className="text-muted-foreground">Attendance Date *</FieldLabel>
+                                {/* AT-21: the previous day only for a work type with Backdate Attendance */}
+                                <LovSelect
+                                    id="record-attendance-date"
+                                    value={day}
+                                    onValueChange={(value) => value && changeDay(value)}
+                                    options={dayOptions}
+                                    disabled={!canBackdate}
                                 />
                             </Field>
                             <Field>
@@ -335,17 +408,30 @@ export const RecordAttendanceCard = ({
                                     {workers.map((worker) => {
                                         const code = worker.employeeCode ?? ""
                                         const isTicked = ticked.has(code)
+                                        const blocked = blockReason(worker, workTypeRule)
+                                        const note = blocked ?? markedNote(worker)
                                         return (
                                             <label
                                                 key={code}
-                                                className={`flex cursor-pointer items-center gap-3 border-b px-3 py-2 text-sm last:border-b-0 ${isTicked ? "bg-accent" : "hover:bg-muted/50"}`}
+                                                title={blocked ?? undefined}
+                                                className={`flex items-center gap-3 border-b px-3 py-2 text-sm last:border-b-0 ${blocked
+                                                    ? "cursor-not-allowed opacity-60"
+                                                    : `cursor-pointer ${isTicked ? "bg-accent" : "hover:bg-muted/50"}`}`}
                                             >
                                                 <Checkbox
                                                     checked={isTicked}
+                                                    disabled={Boolean(blocked)}
                                                     onCheckedChange={(checked) => toggleWorker(worker, Boolean(checked))}
                                                 />
                                                 <span className="w-20 shrink-0 font-medium">{code}</span>
-                                                <span className="min-w-0 flex-1 truncate">{worker.fullName}</span>
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block truncate">{worker.fullName}</span>
+                                                    {note && (
+                                                        <span className={`block truncate text-xs ${blocked ? "text-destructive" : "text-muted-foreground"}`}>
+                                                            {note}
+                                                        </span>
+                                                    )}
+                                                </span>
                                                 {estateId && worker.defaultEstateId !== estateId && (
                                                     <Badge variant="outline" className="shrink-0">
                                                         {worker.defaultEstateId ? estateName(worker.defaultEstateId) : "No default site"}
@@ -356,9 +442,7 @@ export const RecordAttendanceCard = ({
                                     })}
                                     {!isLoadingWorkers && workers.length === 0 && (
                                         <div className="p-4 text-center text-sm text-muted-foreground">
-                                            {workerSearch
-                                                ? "No workers found. Workers already marked today are hidden."
-                                                : "No workers left to mark today."}
+                                            {workerSearch ? "No workers found." : "No active workers to mark."}
                                         </div>
                                     )}
                                 </ScrollArea>

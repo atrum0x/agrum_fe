@@ -35,6 +35,7 @@ import { useGetDivisions } from "@/api/generated/endpoints/division-controller/d
 import { useGetFields } from "@/api/generated/endpoints/field-controller/field-controller"
 import { useGetWorkTypes } from "@/api/generated/endpoints/work-type-controller/work-type-controller"
 import { toAutocompleteOptions } from "@/lib/filter-options"
+import { getSearchDivisionDailyTotalsQueryKey } from "@/api/generated/endpoints/division-daily-total-controller/division-daily-total-controller"
 import {
     getSearchDailyWeightSummaryQueryKey,
     useGetSummaryWorkerOptions,
@@ -175,6 +176,8 @@ export const DailyWeightSummary = ({ mine = false }: { mine?: boolean }) => {
                 if (count) notifySuccess(t("dailySummary.recalculated", { count }))
                 else notifyInfo(t("dailySummary.alreadyRunning"))
                 void queryClient.invalidateQueries({ queryKey: getSearchDailyWeightSummaryQueryKey().slice(0, 1) })
+                // The same run writes the division totals
+                void queryClient.invalidateQueries({ queryKey: getSearchDivisionDailyTotalsQueryKey().slice(0, 1) })
             },
         })
     }

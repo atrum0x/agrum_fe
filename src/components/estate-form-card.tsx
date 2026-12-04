@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { LovSelect } from "@/components/lov-select"
 import { getGetAllEstatesQueryKey, useCreateEstate, useUpdateEstate } from "@/api/generated/endpoints/estate-controller/estate-controller"
 import type { Estate } from "@/api/generated/models"
+import { NORM_LABELS } from "@/lib/site-labels"
 
 // Numbers are kept as strings while editing so the inputs can be cleared
 type EstateForm = {
@@ -15,30 +16,31 @@ type EstateForm = {
     name: string
     address: string
     active: boolean
-    fullDayQtyKg: string
-    halfDayQtyKg: string
+    dayFullNormKg: string
+    owFullNormKg: string
+    owHalfNormKg: string
     maxDailyTransactions: string
-    variancePercent: string
 }
 
-type NumberKey = "fullDayQtyKg" | "halfDayQtyKg" | "maxDailyTransactions" | "variancePercent"
+type NumberKey = "dayFullNormKg" | "owFullNormKg" | "owHalfNormKg" | "maxDailyTransactions"
 
 const toForm = (estate?: Estate): EstateForm => ({
     id: estate?.id ?? "",
     name: estate?.name ?? "",
     address: estate?.address ?? "",
     active: estate?.active ?? true,
-    fullDayQtyKg: estate?.fullDayQtyKg?.toString() ?? "",
-    halfDayQtyKg: estate?.halfDayQtyKg?.toString() ?? "",
+    dayFullNormKg: estate?.dayFullNormKg?.toString() ?? "",
+    owFullNormKg: estate?.owFullNormKg?.toString() ?? "",
+    owHalfNormKg: estate?.owHalfNormKg?.toString() ?? "",
     maxDailyTransactions: estate?.maxDailyTransactions?.toString() ?? "",
-    variancePercent: estate?.variancePercent?.toString() ?? "",
 })
 
+
 const numberFields: { key: NumberKey; label: string; step: string }[] = [
-    { key: "fullDayQtyKg", label: "Full-Day Qty Norm (kg)", step: "0.01" },
-    { key: "halfDayQtyKg", label: "Half-Day Qty Norm (kg)", step: "0.01" },
+    { key: "dayFullNormKg", label: NORM_LABELS.dayFullNormKg, step: "0.01" },
+    { key: "owFullNormKg", label: NORM_LABELS.owFullNormKg, step: "0.01" },
+    { key: "owHalfNormKg", label: NORM_LABELS.owHalfNormKg, step: "0.01" },
     { key: "maxDailyTransactions", label: "Maximum Weight Transactions / Worker / Day", step: "1" },
-    { key: "variancePercent", label: "Weight Variance (%)", step: "0.01" },
 ]
 
 /** Create a site, or edit `estate` when one is given. Mount it only while it should be shown. */
@@ -77,10 +79,10 @@ export const EstateFormCard = ({
             name: form.name.trim(),
             address: form.address.trim() || undefined,
             active: form.active,
-            fullDayQtyKg: Number(form.fullDayQtyKg),
-            halfDayQtyKg: Number(form.halfDayQtyKg),
+            dayFullNormKg: Number(form.dayFullNormKg),
+            owFullNormKg: Number(form.owFullNormKg),
+            owHalfNormKg: Number(form.owHalfNormKg),
             maxDailyTransactions: Number(form.maxDailyTransactions),
-            variancePercent: Number(form.variancePercent),
         }
         const onSuccess = () => {
             void queryClient.invalidateQueries({ queryKey: getGetAllEstatesQueryKey().slice(0, 1) })

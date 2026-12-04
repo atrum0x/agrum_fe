@@ -36,8 +36,6 @@ export interface WeightHistoryRowDto {
   faceSimilarity?: number;
   originalWeightKg?: number;
   weightKg?: number;
-  variancePercent?: number;
-  weightAfterVariance?: number;
   lineState?: WeightHistoryRowDtoLineState;
   approvalStatus?: WeightHistoryRowDtoApprovalStatus;
   changeId?: number;

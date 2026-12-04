@@ -6,7 +6,6 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { CreateEmployeeRequestEmployeeCategory } from "./createEmployeeRequestEmployeeCategory";
-import type { CreateEmployeeRequestEmploymentStatus } from "./createEmployeeRequestEmploymentStatus";
 
 export interface CreateEmployeeRequest {
   employeeCode?: string;
@@ -17,7 +16,6 @@ export interface CreateEmployeeRequest {
   bankAccountNumber?: string;
   designation?: string;
   employeeCategory?: CreateEmployeeRequestEmployeeCategory;
-  employmentStatus?: CreateEmployeeRequestEmploymentStatus;
   startDate?: string;
   endDate?: string;
   defaultEstateId?: string;

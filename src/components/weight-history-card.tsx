@@ -7,7 +7,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { ApprovalStatusBadge } from "@/components/weight-badges"
 import { useGetWeightHistory } from "@/api/generated/endpoints/weight-history-controller/weight-history-controller"
 import type { WeightAuditDto, WeightChangeDto } from "@/api/generated/models"
-import { formatDateTime, formatKg, formatVariance, unwrap } from "@/lib/weight-format"
+import { formatDateTime, formatKg, unwrap } from "@/lib/weight-format"
 import { useWeightLabels } from "@/lib/weight-labels"
 
 const Detail = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -91,9 +91,6 @@ export const WeightHistoryCard = ({ weightId, onClose }: { weightId: string; onC
                             <Detail label={t("weightHistory.entryType")}>{weighing.entryType ? labels.entryType[weighing.entryType] : "—"}</Detail>
                             <Detail label={t("weightAudit.originalWeight")}>{formatKg(weighing.originalWeightKg)} kg</Detail>
                             <Detail label={t("weightAudit.weightInUse")}>{formatKg(weighing.weightKg)} kg</Detail>
-                            <Detail label={t("weightAudit.afterVariance")}>
-                                {formatKg(weighing.weightAfterVariance)} kg ({formatVariance(weighing.variancePercent)}%)
-                            </Detail>
                             <Detail label={t("fields.site")}>{weighing.estateId} · {weighing.divisionCode} · {weighing.fieldCode} · {weighing.workType}</Detail>
                             <Detail label={t("weightHistory.lineState")}>{labels.lineState[weighing.lineState === "CANCELLED" ? "CANCELLED" : "RECORDED"]}</Detail>
                             <Detail label={t("weightAudit.receivedAt")}>{formatDateTime(weighing.receivedAt)}</Detail>

@@ -1,5 +1,5 @@
 import { Separator } from "@/components/ui/separator"
-import { formatKg, formatVariance } from "@/lib/weight-format";
+import { formatKg } from "@/lib/weight-format";
 import { PageTitle } from "@/components/page-title"
 import { Input } from "@/components/ui/input"
 import {
@@ -16,6 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Badge } from "@/components/ui/badge"
 import { ButtonGroup } from "@/components/ui/button-group"
 import { EstateFormCard } from "@/components/estate-form-card"
+import { NORM_LABELS } from "@/lib/site-labels"
 import { DivisionsTable } from "@/components/divisions-table"
 import { FieldsTable } from "@/components/fields-table"
 import { WorkTypesTable } from "@/components/work-types-table"
@@ -186,21 +187,15 @@ export const Estates = () => {
                                 {selectedEstate ? (selectedEstate.active ? "Active" : "Inactive") : "-"}
                             </Badge>
                         </div>
-                        <div className="relative min-w-0 group">
-                            <p className="text-sm text-muted-foreground">Full-Day Qty Norm (kg)</p>
-                            <TruncatedCell value={selectedEstate?.fullDayQtyKg != null ? formatKg(selectedEstate.fullDayQtyKg) : "-"} />
-                        </div>
-                        <div className="relative min-w-0 group">
-                            <p className="text-sm text-muted-foreground">Half-Day Qty Norm (kg)</p>
-                            <TruncatedCell value={selectedEstate?.halfDayQtyKg != null ? formatKg(selectedEstate.halfDayQtyKg) : "-"} />
-                        </div>
+                        {(["dayFullNormKg", "owFullNormKg", "owHalfNormKg"] as const).map((key) => (
+                            <div key={key} className="relative min-w-0 group">
+                                <p className="text-sm text-muted-foreground">{NORM_LABELS[key]}</p>
+                                <TruncatedCell value={selectedEstate?.[key] != null ? formatKg(selectedEstate[key]) : "-"} />
+                            </div>
+                        ))}
                         <div className="relative min-w-0 group">
                             <p className="text-sm text-muted-foreground">Maximum Weight Transactions / Worker / Day</p>
                             <TruncatedCell value={selectedEstate?.maxDailyTransactions?.toString() ?? "-"} />
-                        </div>
-                        <div className="relative min-w-0 group">
-                            <p className="text-sm text-muted-foreground">Weight Variance (%)</p>
-                            <TruncatedCell value={selectedEstate?.variancePercent != null ? `${formatVariance(selectedEstate.variancePercent)}%` : "-"} />
                         </div>
                     </div>
                 </div>

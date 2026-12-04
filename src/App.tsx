@@ -16,6 +16,8 @@ import { Attendance } from "./pages/Attendance";
 import { WeightHistory } from "./pages/WeightHistory";
 import { WeightApprovals } from "./pages/WeightApprovals";
 import { DailyWeightSummary } from "./pages/DailyWeightSummary";
+import { DivisionDailyTotal } from "./pages/DivisionDailyTotal";
+import { SundryRecords } from "./pages/SundryRecords";
 
 
 const queryClient = new QueryClient({
@@ -71,6 +73,8 @@ const router = createBrowserRouter([
                   { path: "weight-history", element: <WeightHistory /> },
                   { path: "weight-approvals", element: <WeightApprovals /> },
                   { path: "daily-weight-summary", element: <DailyWeightSummary /> },
+                  { path: "division-daily-total", element: <DivisionDailyTotal /> },
+                  { path: "sundry-records", element: <SundryRecords /> },
                   { path: "my-weighings", element: <WeightHistory key="mine" mine /> },
                   { path: "my-daily-summary", element: <DailyWeightSummary key="mine" mine /> },
                 ],

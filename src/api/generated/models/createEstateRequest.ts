@@ -11,8 +11,8 @@ export interface CreateEstateRequest {
   name?: string;
   address?: string;
   active?: boolean;
-  fullDayQtyKg?: number;
-  halfDayQtyKg?: number;
+  dayFullNormKg?: number;
+  owFullNormKg?: number;
+  owHalfNormKg?: number;
   maxDailyTransactions?: number;
-  variancePercent?: number;
 }

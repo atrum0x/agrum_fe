@@ -15,10 +15,13 @@ import { getGetAllEmployeesQueryKey, useCreate1, useUpdate } from "@/api/generat
 import { useGetAllEstates } from "@/api/generated/endpoints/estate-controller/estate-controller"
 import { useGetDivisions } from "@/api/generated/endpoints/division-controller/division-controller"
 import { useGetFields } from "@/api/generated/endpoints/field-controller/field-controller"
-import { CreateEmployeeRequestEmployeeCategory, CreateEmployeeRequestEmploymentStatus } from "@/api/generated/models"
+import { CreateEmployeeRequestEmployeeCategory, UpdateEmployeeRequestEmploymentStatus } from "@/api/generated/models"
 import type { CreateEmployeeRequest, DivisionDto, EmployeeDto, Estate, FieldDto, UpdateEmployeeRequest } from "@/api/generated/models"
 
-const emptyForm: CreateEmployeeRequest = {
+// The status is not sent on create: a new person is always saved Inactive (FSD v2.8 CR-01, PB-17)
+type EmployeeForm = CreateEmployeeRequest & { employmentStatus?: UpdateEmployeeRequestEmploymentStatus }
+
+const emptyForm: EmployeeForm = {
     employeeCode: "",
     firstName: "",
     lastName: "",
@@ -26,7 +29,7 @@ const emptyForm: CreateEmployeeRequest = {
     phoneNumber: "",
     designation: "",
     employeeCategory: undefined,
-    employmentStatus: CreateEmployeeRequestEmploymentStatus.ACTIVE,
+    employmentStatus: UpdateEmployeeRequestEmploymentStatus.INACTIVE,
     startDate: "",
     endDate: "",
     homeEstateId: "",
@@ -39,7 +42,7 @@ const emptyForm: CreateEmployeeRequest = {
 
 // The update endpoint replaces every field, so fields the form does not show
 // (bank account) are carried over to avoid clearing them.
-const toForm = (employee: EmployeeDto): CreateEmployeeRequest => ({
+const toForm = (employee: EmployeeDto): EmployeeForm => ({
     ...emptyForm,
     employeeCode: employee.employeeCode ?? "",
     firstName: employee.firstName ?? "",
@@ -49,7 +52,7 @@ const toForm = (employee: EmployeeDto): CreateEmployeeRequest => ({
     bankAccountNumber: employee.bankAccountNumber,
     designation: employee.designation ?? "",
     employeeCategory: employee.employeeCategory,
-    employmentStatus: employee.employmentStatus ?? CreateEmployeeRequestEmploymentStatus.ACTIVE,
+    employmentStatus: employee.employmentStatus ?? UpdateEmployeeRequestEmploymentStatus.INACTIVE,
     startDate: employee.startDate ?? "",
     endDate: employee.endDate ?? "",
     homeEstateId: employee.homeEstateId ?? "",
@@ -66,8 +69,10 @@ const asList = <T,>(response: unknown): T[] => {
     return []
 }
 
-const statusOptions: LovOption<CreateEmployeeRequestEmploymentStatus>[] =
-    Object.values(CreateEmployeeRequestEmploymentStatus).map((status) => ({ value: status, label: status }))
+const statusOptions: LovOption<UpdateEmployeeRequestEmploymentStatus>[] = [
+    { value: UpdateEmployeeRequestEmploymentStatus.ACTIVE, label: "Active" },
+    { value: UpdateEmployeeRequestEmploymentStatus.INACTIVE, label: "Inactive" },
+]
 
 // Employment Category, the default Attendance Category (FSD 2.4)
 const categoryOptions: LovOption<CreateEmployeeRequestEmployeeCategory>[] =
@@ -101,7 +106,7 @@ export const EmployeeFormCard = ({
 }) => {
     const isEdit = Boolean(employee)
     const queryClient = useQueryClient()
-    const [form, setForm] = React.useState<CreateEmployeeRequest>(() => employee ? toForm(employee) : emptyForm)
+    const [form, setForm] = React.useState<EmployeeForm>(() => employee ? toForm(employee) : emptyForm)
     const [openDatePicker, setOpenDatePicker] = React.useState<DateField | null>(null)
     const [categoryMissing, setCategoryMissing] = React.useState(false)
     const toDate = (value?: string) => value ? parse(value, "yyyy-MM-dd", new Date()) : undefined
@@ -139,7 +144,7 @@ export const EmployeeFormCard = ({
         return () => window.removeEventListener("keydown", onKeyDown)
     }, [openDatePicker, onClose])
 
-    const setField = <K extends keyof CreateEmployeeRequest>(key: K, value: CreateEmployeeRequest[K]) =>
+    const setField = <K extends keyof EmployeeForm>(key: K, value: EmployeeForm[K]) =>
         setForm((current) => ({ ...current, [key]: value }))
 
     const handleSubmit = (event: React.FormEvent) => {
@@ -152,7 +157,7 @@ export const EmployeeFormCard = ({
         // Send blanks as null so optional fields are not stored as empty strings
         const data = Object.fromEntries(
             Object.entries(form).map(([key, value]) => [key, value === "" ? undefined : value]),
-        ) as CreateEmployeeRequest
+        ) as EmployeeForm
         const employeeCode = form.employeeCode ?? ""
         const onSuccess = () => {
             void queryClient.invalidateQueries({ queryKey: getGetAllEmployeesQueryKey().slice(0, 1) })
@@ -181,7 +186,8 @@ export const EmployeeFormCard = ({
             return
         }
         if (!data.isUserAccount) data.password = undefined
-        createEmployee({ data }, { onSuccess })
+        // A new person is always saved Inactive (PB-17), so the status is not sent
+        createEmployee({ data: { ...data, employmentStatus: undefined } as CreateEmployeeRequest }, { onSuccess })
     }
 
     return (
@@ -239,11 +245,13 @@ export const EmployeeFormCard = ({
                             </Field>
                             <Field>
                                 <FieldLabel htmlFor="employee-form-status" className="text-muted-foreground">Worker Status</FieldLabel>
+                                {/* PB-18: Inactive to Active only through Activate; an active person can still be deactivated */}
                                 <LovSelect
                                     id="employee-form-status"
                                     value={form.employmentStatus ?? ""}
                                     onValueChange={(value) => value && setField("employmentStatus", value)}
                                     options={statusOptions}
+                                    disabled={employee?.employmentStatus !== UpdateEmployeeRequestEmploymentStatus.ACTIVE}
                                 />
                             </Field>
                             {([

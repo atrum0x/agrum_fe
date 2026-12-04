@@ -1,5 +1,6 @@
 import { Separator } from "@/components/ui/separator"
-import { formatDate } from "@/lib/weight-format";
+import { formatDate, formatDateTime } from "@/lib/weight-format";
+import { notifySuccess } from "@/lib/notify";
 import { PageTitle } from "@/components/page-title"
 import { Input } from "@/components/ui/input"
 import {
@@ -14,6 +15,7 @@ import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
 import type { EmployeeDto, EstateDto, PermissionSetDto } from "@/api/generated/models"
 import {
+    getGetAllEmployeesQueryKey,
     getGetGrantedEstatesQueryKey,
     getGetPermissionSetsQueryKey,
     getGetUnassignedEstatesQueryKey,
@@ -27,6 +29,7 @@ import {
     useGrantPermissionSets,
     useRevokeEstates,
     useRevokePermissionSets,
+    useActivateEmployee,
 } from "@/api/generated/endpoints/employee-controller/employee-controller"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/context/AuthContext"
@@ -84,6 +87,7 @@ export const Users = () => {
     const { mutate: revokeEstates, isPending: isRevokingEstates } = useRevokeEstates()
     const { mutate: grantPermissionSets, isPending: isGrantingPermissionSets } = useGrantPermissionSets()
     const { mutate: grantEstates, isPending: isGrantingEstates } = useGrantEstates()
+    const { mutate: activateEmployee, isPending: isActivating } = useActivateEmployee()
     const { data: employeesResponse } = useGetAllEmployees({ search: searchTerm })
     const employees = React.useMemo<EmployeeDto[]>(() => {
         const response = employeesResponse as unknown
@@ -103,6 +107,17 @@ export const Users = () => {
         (item) => item.employeeCode === activeSelectedItemId
     )
     const hasUserAccount = Boolean(selectedEmployee?.hasUserAccount && activeSelectedItemId)
+    // FSD v2.8 CR-01: a new person stays Inactive until a user granted "Activate a person" activates them
+    const isInactive = selectedEmployee?.employmentStatus === "INACTIVE"
+    const activateSelected = () => {
+        if (!activeSelectedItemId) return
+        activateEmployee({ employeeCode: activeSelectedItemId }, {
+            onSuccess: () => {
+                notifySuccess(`${activeSelectedItemId} is now active.`)
+                void queryClient.invalidateQueries({ queryKey: getGetAllEmployeesQueryKey().slice(0, 1) })
+            },
+        })
+    }
     const showFace = can("GET:/api/face-templates/{employeeCode}")
     const { data: permissionSetsResponse } = useGetPermissionSets(
         activeSelectedItemId ?? "",
@@ -270,6 +285,11 @@ export const Users = () => {
                             Edit
                         </Button>
                     )}
+                    {can("POST:/api/employees/{employeeCode}/activate") && isInactive && (
+                        <Button variant="outline" size="lg" disabled={isActivating} onClick={activateSelected}>
+                            {isActivating ? "Activating..." : "Activate"}
+                        </Button>
+                    )}
                     {/* Create User Account or Set New Password, whichever fits the selected employee */}
                     {can("POST:/api/users") && !hasUserAccount && (
                         <Button
@@ -341,6 +361,14 @@ export const Users = () => {
                                 : "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"}>
                                 {statusLabel(selectedEmployee?.employmentStatus)}
                             </Badge>
+                        </div>
+                        <div className="relative min-w-0 group">
+                            <p className="text-sm text-muted-foreground">Activated By</p>
+                            <TruncatedCell value={selectedEmployee?.activatedBy ?? "—"} />
+                        </div>
+                        <div className="relative min-w-0 group">
+                            <p className="text-sm text-muted-foreground">Activated At</p>
+                            <TruncatedCell value={formatDateTime(selectedEmployee?.activatedAt)} />
                         </div>
                         <div className="relative min-w-0 group">
                             <p className="text-sm text-muted-foreground">Start Date</p>

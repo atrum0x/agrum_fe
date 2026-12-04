@@ -19,8 +19,6 @@ export interface WeightChangeDto {
   changeType?: WeightChangeDtoChangeType;
   previousWeightKg?: number;
   proposedWeightKg?: number;
-  proposedWeightAfterVariance?: number;
-  variancePercent?: number;
   comment?: string;
   requestStatus?: WeightChangeDtoRequestStatus;
   requestedBy?: string;

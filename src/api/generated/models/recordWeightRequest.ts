@@ -15,7 +15,6 @@ export interface RecordWeightRequest {
   weighedAt?: string;
   weightKg?: number;
   entryType?: RecordWeightRequestEntryType;
-  variancePercent?: number;
   provisionalSequence?: number;
   identifiedBy?: RecordWeightRequestIdentifiedBy;
   faceSimilarity?: number;

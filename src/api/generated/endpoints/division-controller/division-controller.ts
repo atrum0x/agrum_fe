@@ -67,7 +67,7 @@ export const getUpdateDivisionUrl = (
 };
 
 /**
- * @summary Change a division
+ * @summary Change a division, including its variance %
  */
 export const updateDivision = async (
   estateId: string,
@@ -147,7 +147,7 @@ export type UpdateDivisionMutationVariables = {
 };
 
 /**
- * @summary Change a division
+ * @summary Change a division, including its variance %
  */
 export const useUpdateDivision = <TError = unknown, TContext = unknown>(
   options?: {

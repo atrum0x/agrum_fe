@@ -10,14 +10,14 @@ import type { ProjectionDto } from "./projectionDto";
 import type { SortObject } from "./sortObject";
 
 export interface PageProjectionDto {
-  totalPages?: number;
   totalElements?: number;
-  first?: boolean;
-  last?: boolean;
+  totalPages?: number;
   size?: number;
   content?: ProjectionDto[];
   number?: number;
   sort?: SortObject;
+  first?: boolean;
+  last?: boolean;
   numberOfElements?: number;
   pageable?: PageableObject;
   empty?: boolean;
